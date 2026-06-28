@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="指さし(ローマ字)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#e8f4ff" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>指さしコミュニケーション（ローマ字）</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box; margin: 0; padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none; touch-action: manipulation;
+    }
+
+    :root {
+      --bg:           #e8f4ff;
+      --surface:      #ffffff;
+      --accent:       #1d6fea;
+      --accent-dark:  #1354c2;
+      --accent-light: #dbeafe;
+      --text:         #0f2d5e;
+      --muted:        #5a7fa8;
+      --border:       #93c5fd;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', 'Courier', monospace;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse at 10% 10%, rgba(29,111,234,.16) 0%, transparent 50%),
+        radial-gradient(ellipse at 90% 90%, rgba(56,189,248,.12) 0%, transparent 50%);
+    }
+
+    #app {
+      position: relative; z-index: 1;
+      width: 100%; height: 100%;
+      padding-top:    env(safe-area-inset-top,    0px);
+      padding-right:  env(safe-area-inset-right,  0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left:   env(safe-area-inset-left,   0px);
+    }
+
+    .screen {
+      display: none;
+      position: absolute; inset: 0;
+      flex-direction: column;
+      animation: fadeIn .15s ease;
+    }
+    .screen.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(.98); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━
+       画面①　母音 + N
+    ━━━━━━━━━━━━━━━━━━━━━━ */
+    #screen-vowels {
+      padding: 1rem;
+      gap: 0.6rem;
+      align-items: stretch;
+    }
+
+    .title {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: clamp(.9rem, 2vmin, 1.3rem);
+      letter-spacing: .15em;
+      color: var(--muted);
+      font-family: 'Hiragino Sans', -apple-system, sans-serif;
+    }
+
+    .vowel-row {
+      flex: 4;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: clamp(10px, 2.5vmin, 24px);
+    }
+
+    .btn-vowel {
+      border-radius: clamp(16px, 3vmin, 32px);
+      border: 3px solid var(--border);
+      background: var(--surface);
+      color: var(--accent);
+      font-size: clamp(4rem, 16vmin, 12rem);
+      font-family: inherit; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 24px rgba(29,111,234,.14);
+      transition: transform .1s, background .1s, color .1s;
+    }
+    .btn-vowel:active {
+      transform: scale(.95);
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(29,111,234,.5);
+    }
+
+    .n-section {
+      flex: 1.5;
+      min-height: 0;
+    }
+
+    .btn-n-main {
+      width: 100%; height: 100%;
+      border-radius: clamp(16px, 3vmin, 32px);
+      border: 3px solid #4ade80;
+      background: #f0fdf4;
+      color: #14532d;
+      font-size: clamp(2.5rem, 10vmin, 7rem);
+      font-family: inherit; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(34,197,94,.2);
+      transition: transform .1s, background .1s;
+    }
+    .btn-n-main:active {
+      transform: scale(.95);
+      background: #22c55e;
+      color: #fff;
+    }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━
+       画面②　子音選択
+    ━━━━━━━━━━━━━━━━━━━━━━ */
+    #screen-consonants {
+      padding: 0.7rem 0.8rem;
+      gap: clamp(4px, 1vmin, 8px);
+      align-items: stretch;
+    }
+
+    .consonant-header {
+      flex-shrink: 0;
+      display: flex; align-items: center;
+      gap: 0.5rem;
+      padding-bottom: clamp(4px, 1vmin, 8px);
+    }
+
+    .btn-back {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      color: var(--accent);
+      font-family: 'Hiragino Sans', -apple-system, sans-serif; font-weight: 700;
+      font-size: clamp(1rem, 2.5vmin, 1.5rem);
+      padding: clamp(.5rem, 1.5vmin, .9rem) clamp(1rem, 2.5vmin, 1.8rem);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+      transition: background .12s;
+    }
+    .btn-back:active { background: var(--accent-light); }
+
+    .row-label {
+      flex: 1; text-align: center;
+      font-size: clamp(1.8rem, 5vmin, 3.5rem);
+      font-weight: 700;
+      color: var(--accent);
+      font-family: inherit;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--accent-light);
+      padding: 0.1em 0;
+      transition: background .12s;
+    }
+    .row-label:active { background: var(--border); }
+
+    /* 子音グループ: K S T N と H M Y R W */
+    .c-section {
+      flex: 3;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.8vmin, 18px);
+    }
+
+    .c-row {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      gap: clamp(8px, 1.8vmin, 18px);
+    }
+    .c-row-4 { grid-template-columns: repeat(4, 1fr); }
+    .c-row-5 { grid-template-columns: repeat(5, 1fr); }
+
+    .btn-char {
+      border-radius: clamp(12px, 2.5vmin, 26px);
+      border: 2.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: clamp(2rem, 9vmin, 6.5rem);
+      font-family: inherit; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,.07);
+      transition: transform .1s, background .1s, color .1s;
+    }
+    .btn-char:active {
+      transform: scale(.93);
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 0 28px rgba(29,111,234,.4);
+    }
+
+    /* 濁音・半濁音: G Z D B P */
+    .extra-divider {
+      flex-shrink: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: clamp(2px, 0.8vmin, 6px) 0;
+    }
+
+    .voiced-section {
+      flex: 2;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: clamp(8px, 1.8vmin, 18px);
+    }
+
+    .btn-extra {
+      border-radius: clamp(10px, 2vmin, 22px);
+      border: 2.5px solid #fbbf24;
+      background: #fffbeb;
+      color: #92400e;
+      font-size: clamp(2rem, 9vmin, 6.5rem);
+      font-family: inherit; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,.06);
+      transition: transform .1s, background .1s, color .1s;
+    }
+    .btn-extra:active {
+      transform: scale(.93);
+      background: #f59e0b;
+      color: #fff;
+    }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━
+       画面③　選択文字表示
+    ━━━━━━━━━━━━━━━━━━━━━━ */
+    #screen-selected {
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1.5rem, 4vh, 3rem);
+    }
+
+    .big-char {
+      font-size: clamp(12rem, 50vmin, 30rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--accent);
+      filter: drop-shadow(0 4px 40px rgba(29,111,234,.3));
+      font-family: 'Hiragino Sans', 'ヒラギノ角ゴシック', -apple-system, sans-serif;
+      text-align: center;
+      padding: 0 1rem;
+    }
+
+    .btn-home {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-family: 'Hiragino Sans', -apple-system, sans-serif;
+      font-size: clamp(1.1rem, 3vmin, 1.8rem);
+      font-weight: 700;
+      padding: clamp(.9rem, 2.5vmin, 1.4rem) clamp(2.5rem, 7vmin, 4.5rem);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 24px rgba(29,111,234,.35);
+      transition: background .12s, transform .1s;
+    }
+    .btn-home:active {
+      background: var(--accent-dark);
+      transform: scale(.96);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ① 母音 + N -->
+  <div id="screen-vowels" class="screen active">
+    <p class="title">母音を選んでください</p>
+    <div class="vowel-row" id="vowel-row"></div>
+    <div class="n-section">
+      <button class="btn-n-main" id="btn-n-main">N</button>
+    </div>
+  </div>
+
+  <!-- ② 子音選択 -->
+  <div id="screen-consonants" class="screen">
+    <div class="consonant-header">
+      <button class="btn-back" id="btn-back">← もどる</button>
+      <span class="row-label" id="row-label"></span>
+      <div style="flex-shrink:0;width:80px"></div>
+    </div>
+    <div class="c-section">
+      <div class="c-row c-row-4" id="group1"></div>
+      <div class="c-row c-row-5" id="group2"></div>
+    </div>
+    <div class="extra-divider"></div>
+    <div class="voiced-section" id="group3"></div>
+  </div>
+
+  <!-- ③ 選択文字表示 -->
+  <div id="screen-selected" class="screen">
+    <div class="big-char" id="big-char"></div>
+    <button class="btn-home" id="btn-home">はじめにもどる</button>
+  </div>
+
+</div>
+<script>
+  const vowels   = ['A','I','U','E','O'];
+  const consoG1  = ['K','S','T','N'];
+  const consoG2  = ['H','M','Y','R','W'];
+  const consoG3  = ['G','Z','D','B','P'];
+
+  // ヘボン式ローマ字の特殊組み合わせ
+  const specialCombos = {
+    SI:'SHI', TI:'CHI', TU:'TSU', HU:'FU', ZI:'JI'
+  };
+
+  // 読み上げ用：ローマ字 → ひらがな
+  const toKana = {
+    'A':'あ','I':'い','U':'う','E':'え','O':'お','N':'ん',
+    'KA':'か','KI':'き','KU':'く','KE':'け','KO':'こ',
+    'SA':'さ','SHI':'し','SU':'す','SE':'せ','SO':'そ',
+    'TA':'た','CHI':'ち','TSU':'つ','TE':'て','TO':'と',
+    'NA':'な','NI':'に','NU':'ぬ','NE':'ね','NO':'の',
+    'HA':'は','HI':'ひ','FU':'ふ','HE':'へ','HO':'ほ',
+    'MA':'ま','MI':'み','MU':'む','ME':'め','MO':'も',
+    'YA':'や','YU':'ゆ','YO':'よ',
+    'RA':'ら','RI':'り','RU':'る','RE':'れ','RO':'ろ',
+    'WA':'わ','WO':'を',
+    'GA':'が','GI':'ぎ','GU':'ぐ','GE':'げ','GO':'ご',
+    'ZA':'ざ','JI':'じ','ZU':'ず','ZE':'ぜ','ZO':'ぞ',
+    'DA':'だ','DE':'で','DO':'ど',
+    'BA':'ば','BI':'び','BU':'ぶ','BE':'べ','BO':'ぼ',
+    'PA':'ぱ','PI':'ぴ','PU':'ぷ','PE':'ぺ','PO':'ぽ',
+  };
+
+  let selectedVowel = '';
+
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  function onTap(el, fn) {
+    el.addEventListener('touchend', e => { e.preventDefault(); fn(); }, { passive: false });
+    el.addEventListener('click', fn);
+  }
+
+  // 画面①：母音ボタン生成
+  const vowelRow = document.getElementById('vowel-row');
+  for (const v of vowels) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-vowel';
+    btn.textContent = v;
+    onTap(btn, () => selectVowel(v));
+    vowelRow.appendChild(btn);
+  }
+
+  // 画面①：N ボタン
+  onTap(document.getElementById('btn-n-main'), () => showChar('N'));
+
+  // 画面②：もどるボタン
+  onTap(document.getElementById('btn-back'), showVowels);
+
+  // 画面②：row-label（タップで母音のみ表示）
+  const rowLabel = document.getElementById('row-label');
+  onTap(rowLabel, () => { if (selectedVowel) showChar(selectedVowel); });
+
+  // 画面③：はじめにもどる
+  onTap(document.getElementById('btn-home'), showVowels);
+
+  function selectVowel(v) {
+    selectedVowel = v;
+    rowLabel.textContent = v;
+    buildGroup('group1', consoG1, 'btn-char');
+    buildGroup('group2', consoG2, 'btn-char');
+    buildGroup('group3', consoG3, 'btn-extra');
+    showScreen('screen-consonants');
+  }
+
+  function buildGroup(id, consonants, cls) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    for (const c of consonants) {
+      const btn = document.createElement('button');
+      btn.className = cls;
+      btn.textContent = c;
+      onTap(btn, () => selectConsonant(c));
+      el.appendChild(btn);
+    }
+  }
+
+  function selectConsonant(c) {
+    const key = c + selectedVowel;
+    showChar(specialCombos[key] || key);
+  }
+
+  function showVowels() { showScreen('screen-vowels'); }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showChar(c) {
+    const kana = toKana[c] || c;
+    const el = document.getElementById('big-char');
+    el.textContent = kana;
+    el.style.fontSize = 'clamp(12rem, 50vmin, 30rem)';
+    showScreen('screen-selected');
+    speak(c);
+  }
+
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    const kana = toKana[text] || text;
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(kana);
+    utter.lang   = 'ja-JP';
+    utter.rate   = 0.45;
+    utter.pitch  = 1.0;
+    utter.volume = 1.0;
+    speechSynthesis.speak(utter);
+  }
+</script>
+</body>
+</html>
