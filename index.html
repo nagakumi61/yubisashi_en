@@ -272,6 +272,7 @@
       font-family: 'Hiragino Sans', 'ヒラギノ角ゴシック', -apple-system, sans-serif;
       text-align: center;
       padding: 0 1rem;
+      pointer-events: none;
     }
 
     .btn-home {
@@ -281,9 +282,10 @@
       font-family: 'Hiragino Sans', -apple-system, sans-serif;
       font-size: clamp(1.1rem, 3vmin, 1.8rem);
       font-weight: 700;
-      padding: clamp(.9rem, 2.5vmin, 1.4rem) clamp(2.5rem, 7vmin, 4.5rem);
+      padding: clamp(1.2rem, 3vmin, 1.8rem) clamp(3rem, 8vmin, 5rem);
       border-radius: 999px;
       cursor: pointer;
+      position: relative; z-index: 1;
       box-shadow: 0 4px 24px rgba(29,111,234,.35);
       transition: background .12s, transform .1s;
     }
